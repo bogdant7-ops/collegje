@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Коледж та проєкти</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f5f4;
+      --text: #141714;
+      --muted: #4b554b;
+      --border: #d8ddd8;
+      --accent: #4a632b;
+      --accent-soft: rgba(74, 99, 43, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    body.ambient-on::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 15% 18%, var(--accent-soft), transparent 42%),
+        radial-gradient(circle at 85% 75%, var(--accent-soft), transparent 48%);
+      animation: ambientFloat 10s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambientFloat {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.06) translate(12px, -10px); }
+    }
+
+    @keyframes fadeUpIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes cubeTurnIn {
+      0% {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(-42deg) translateX(30px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1);
+      }
+    }
+
+    @keyframes bookFlipIn {
+      0% {
+        opacity: 0;
+        transform: perspective(1400px) rotateY(-65deg);
+        transform-origin: left center;
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(1400px) rotateY(0deg);
+        transform-origin: left center;
+      }
+    }
+
+    .anim-entry {
+      animation: fadeUpIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .stage-anim-cube {
+      animation: cubeTurnIn 0.55s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    }
+
+    .stage-anim-book {
+      animation: bookFlipIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button.active-tab {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .theme-picker {
+      position: relative;
+    }
+
+    .theme-popover {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+      z-index: 30;
+      min-width: 168px;
+    }
+
+    .theme-picker.open .theme-popover {
+      display: block;
+      animation: fadeUpIn 0.22s ease both;
+    }
+
+    .colors {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      justify-items: center;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 26px 16px 72px;
+    }
+
+    .view-panel {
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .hero-media {
+      position: relative;
+      min-height: 240px;
+      background: #2f3b24;
+      overflow: hidden;
+    }
+
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s ease;
+    }
+
+    .hero-card:hover .hero-media img {
+      transform: scale(1.03);
+    }
+
+    .hero-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      line-height: 1.25;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+    }
+
+    p {
+      margin: 0 0 10px;
+      color: var(--muted);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .stats-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 12px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.05);
+    }
+
+    @media (max-width: 720px) {
+      .stats-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-item {
+      padding: 6px 10px;
+    }
+
+    .stat-num {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .section-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .prof-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .prof-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .prof-row:hover {
+      transform: translateX(4px);
+      border-color: var(--accent);
+    }
+
+    .prof-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .btn-detail {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-block;
+      text-decoration: none;
+    }
+
+    .btn-detail:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .typewriter-text {
+      white-space: pre-line;
+      color: var(--text);
+      font-size: 1.02rem;
+      min-height: 120px;
+    }
+
+    .typewriter-cursor::after {
+      content: "|";
+      margin-left: 2px;
+      animation: blinkCursor 0.85s infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body class="ambient-on">
+  <header class="anim-entry">
+    <div class="topbar">
+      <div class="nav-tabs">
+        <button id="tabMain" class="active-tab" type="button">Головна</button>
+        <button id="tabCollege" type="button">Сайт коледжу</button>
+        <button id="tabAbout" type="button">Про мене</button>
+        <button id="tabProjects" type="button">Проєкти</button>
+      </div>
+
+      <div class="controls">
+        <select id="langSelect" aria-label="Мова">
+          <option value="uk" selected>Українська</option>
+          <option value="en">English</option>
+          <option value="en-US">English (US)</option>
+          <option value="pl">Polski</option>
+          <option value="cs">Čeština</option>
+        </select>
+
+        <div class="theme-picker" id="themePicker">
+          <button id="themeToggleBtn" type="button">Кольори</button>
+          <div class="theme-popover" id="themePopover">
+            <div class="colors" title="Колір фону">
+              <button class="swatch" data-bg="#ffffff" data-surface="#f4f5f4" data-text="#141714" data-muted="#4b554b" style="background:#ffffff"></button>
+              <button class="swatch" data-bg="#f3f4f6" data-surface="#e5e7eb" data-text="#111827" data-muted="#4b5563" style="background:#9ca3af"></button>
+              <button class="swatch" data-bg="#121214" data-surface="#1e1f24" data-text="#f4f4f6" data-muted="#a1a1aa" style="background:#121214"></button>
+              <button class="swatch" data-bg="#fdf2f8" data-surface="#fce7f3" data-text="#3b0724" data-muted="#831843" style="background:#f9a8d4"></button>
+              <button class="swatch" data-bg="#f5f3ff" data-surface="#ede9fe" data-text="#2e1065" data-muted="#5b21b6" style="background:#c4b5fd"></button>
+              <button class="swatch" data-bg="#f0fdf4" data-surface="#dcfce7" data-text="#052e16" data-muted="#166534" style="background:#86efac"></button>
+              <button class="swatch" data-bg="#fef2f2" data-surface="#fee2e2" data-text="#450a0a" data-muted="#991b1b" style="background:#fca5a5"></button>
+            </div>
+          </div>
+        </div>
+
+        <button id="ambientBtn" type="button">Фон: увімк.</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="stage" class="stage-anim-cube"></div>
+  </main>
+
+  <script>
+    const PROFESSIONS = [
+      {
+        id: "it-operator",
+        title: "Оператор з обробки інформації та програмного забезпечення",
+        desc: "Фахівець працює з операційними системами, прикладними програмами, офісними пакетами, базами даних та периферійними пристроями. Під час навчання опановує створення та супровід вебсторінок і вебдодатків, основи захисту інформації, комп'ютерні мережі й підбір техніки під завдання користувачів."
+      },
+      {
+        id: "it-military",
+        title: "Оператор з обробки інформації та ПЗ (з військовою підготовкою)",
+        desc: "Напрям поєднує роботу з комп'ютерною технікою, програмним забезпеченням, мережами та обробкою цифрових даних із посиленою військовою, стройовою, тактичною і фізичною підготовкою."
+      },
+      {
+        id: "mechanic-welder",
+        title: "Слюсар з ремонту КТЗ; електрозварник ручного зварювання",
+        desc: "Підготовка до технічного обслуговування, діагностики й ремонту колісних транспортних засобів разом із ручним та напівавтоматичним зварюванням металевих деталей і конструкцій, читанням креслень і контролем якості швів."
+      },
+      {
+        id: "mechanic-driver",
+        title: "Слюсар з ремонту КТЗ; водій категорії «В», «С»",
+        desc: "Поєднує навички перевірки, обслуговування та ремонту автомобільних вузлів і агрегатів із практичним керуванням легковими та вантажними автомобілями і дотриманням правил дорожнього руху."
+      },
+      {
+        id: "auto-electronics",
+        title: "Майстер з діагностики електронного устаткування авто",
+        desc: "Фахівець перевіряє роботу електронних систем, датчиків, електричних ланцюгів, систем живлення двигуна та ходової частини сучасних автомобілів, виявляє несправності й налагоджує обладнання."
+      },
+      {
+        id: "uav-operator",
+        title: "Оператор дистанційно керованих апаратів",
+        desc: "Напрям готує до пілотування безпілотних літальних апаратів різних типів, обслуговування та налаштування безпілотних систем, виконання аерофото- й відеозйомки та аналізу зібраних даних."
+      },
+      {
+        id: "telecom-operator",
+        title: "Оператор електронно-комунікаційних послуг",
+        desc: "Передбачає роботу із засобами зв'язку та комунікаційним програмним забезпеченням, обслуговування клієнтів, передачу й захист інформації, оформлення документації та можливість продовжити навчання за фаховою передвищою освітою."
+      },
+      {
+        id: "radio-tv-admin",
+        title: "Адміністратор програм радіо та телебачення",
+        desc: "Охоплює підготовку та супровід теле- і радіопрограм, координацію зйомок, ефірів і учасників, перевірку технічної готовності студії, дотримання монтажних листів і авторських прав."
+      },
+      {
+        id: "admin-secretary",
+        title: "Адміністратор, секретар керівника",
+        desc: "Поєднує організацію роботи офісу чи закладу, прийом відвідувачів, ведення діловодства та кореспонденції, планування зустрічей і графіків, роботу з таблицями й документами та координацію поточних завдань керівництва."
+      },
+      {
+        id: "renewable-energy",
+        title: "Майстер з монтажу систем відновлювальної енергетики",
+        desc: "Готує до встановлення, підключення, пусконалагодження та обслуговування сонячних електростанцій, накопичувачів енергії, інверторів та іншого обладнання відновлюваної енергетики."
+      }
+    ];
+
+    const COLLEGE_TYPED_TEXT_UK =
+      "Шлях довжиною у століття — від перших навчальних курсів і школи фабрично-заводського учнівства 1923 року до сучасного Київського професійного коледжу з посиленою військовою та фізичною підготовкою.\n\n" +
+      "За понад сто років заклад пройшов чимало етапів розвитку, об'єднав навчальні традиції й сучасні освітні напрями та випустив десятки тисяч фахівців.\n\n" +
+      "Сьогодні коледж має кілька навчальних корпусів, десятки аудиторій, лабораторій і майстерень, бібліотеки, спортивний і тренажерний зали, медіа- та навчальні підрозділи, а також готує молодь за різними технічними, цифровими, адміністративними та інженерними професіями.";
+
+    const i18n = {
+      uk: {
+        tabMain: "Головна",
+        tabCollege: "Сайт коледжу",
+        tabAbout: "Про мене",
+        tabProjects: "Проєкти",
+        themeBtn: "Кольори",
+        heroTitle: "Київський професійний коледж з посиленою фізичною підготовкою",
+        heroText: "Заклад освіти у Києві з історією з 1923 року, який поєднує навчання, дисципліну, практику та сучасні напрями підготовки.",
+        stat1Num: "1923",
+        stat1Label: "Рік Заснування",
+        stat2Num: "100 +",
+        stat2Label: "Років Історії",
+        stat3Num: "7 +",
+        stat3Label: "Напрямів Навчання",
+        stat4Num: "20 +",
+        stat4Label: "Партнерів та Проєктів",
+        profSectionTitle: "Професії та напрями навчання",
+        detailBtn: "Детальніше →",
+        backBtn: "Назад до списку",
+        collegePageTitle: "Сторінка коледжу",
+        aboutTitle: "Про мене",
+        aboutText: "Привіт! Це моя сторінка для уроку. Тут зібрана інформація про коледж, перелік професій та мої навчальні проєкти.",
+        projectsTitle: "Мої проєкти та посилання",
+        projectsText: "Навчальні вебсторінки, приклади оформлення та посилання на проєкти.",
+        ambientOn: "Фон: увімк.",
+        ambientOff: "Фон: вимк."
+      },
+      en: {
+        tabMain: "Home",
+        tabCollege: "College Page",
+        tabAbout: "About Me",
+        tabProjects: "Projects",
+        themeBtn: "Colors",
+        heroTitle: "Kyiv Professional College with Enhanced Physical Training",
+        heroText: "An educational institution in Kyiv with roots dating back to 1923, combining academics, discipline, practice, and modern tracks.",
+        stat1Num: "1923",
+        stat1Label: "Founded",
+        stat2Num: "100 +",
+        stat2Label: "Years of History",
+        stat3Num: "7 +",
+        stat3Label: "Training Tracks",
+        stat4Num: "20 +",
+        stat4Label: "Partners & Projects",
+        profSectionTitle: "Professions & Training Programs",
+        detailBtn: "Details →",
+        backBtn: "Back to list",
+        collegePageTitle: "College Page",
+        aboutTitle: "About Me",
+        aboutText: "Hi! This is my class page featuring college overview, training programs, and student projects.",
+        projectsTitle: "Projects & Links",
+        projectsText: "Class web pages, layout examples, and project links.",
+        ambientOn: "Ambient: On",
+        ambientOff: "Ambient: Off"
+      },
+      "en-US": {
+        tabMain: "Home",
+        tabCollege: "College Page",
+        tabAbout: "About Me",
+        tabProjects: "Projects",
+        themeBtn: "Colors",
+        heroTitle: "Kyiv Professional College with Enhanced Physical Training",
+        heroText: "A Kyiv school founded in 1923 blending coursework, discipline, practical training, and modern programs.",
+        stat1Num: "1923",
+        stat1Label: "Founded",
+        stat2Num: "100 +",
+        stat2Label: "Years of History",
+        stat3Num: "7 +",
+        stat3Label: "Training Tracks",
+        stat4Num: "20 +",
+        stat4Label: "Partners & Projects",
+        profSectionTitle: "Professions & Programs",
+        detailBtn: "Details →",
+        backBtn: "Back to list",
+        collegePageTitle: "College Page",
+        aboutTitle: "About Me",
+        aboutText: "Hey! This is my class page with college details, professions list, and projects.",
+        projectsTitle: "Projects & Links",
+        projectsText: "Class pages, UI samples, and project links.",
+        ambientOn: "Ambient: On",
+        ambientOff: "Ambient: Off"
+      },
+      pl: {
+        tabMain: "Główna",
+        tabCollege: "Strona kolegium",
+        tabAbout: "O mnie",
+        tabProjects: "Projekty",
+        themeBtn: "Kolory",
+        heroTitle: "Kijowskie Kolegium Zawodowe o Wzmocnionym Przygotowaniu Fizycznym",
+        heroText: "Placówka edukacyjna w Kijowie o historii sięgającej 1923 roku, łącząca naukę, dyscyplinę i praktykę.",
+        stat1Num: "1923",
+        stat1Label: "Rok Założenia",
+        stat2Num: "100 +",
+        stat2Label: "Lat Historii",
+        stat3Num: "7 +",
+        stat3Label: "Kierunków Kształcenia",
+        stat4Num: "20 +",
+        stat4Label: "Partnerów i Projektów",
+        profSectionTitle: "Zawody i kierunki kształcenia",
+        detailBtn: "Szczegóły →",
+        backBtn: "Powrót do listy",
+        collegePageTitle: "Strona kolegium",
+        aboutTitle: "O mnie",
+        aboutText: "Cześć! To moja strona na zajęcia z informacjami o kolegium, zawodach i projektach.",
+        projectsTitle: "Projekty i linki",
+        projectsText: "Strony na zajęcia, przykłady układów i linki do projektów.",
+        ambientOn: "Tło: wł.",
+        ambientOff: "Tło: wył."
+      },
+      cs: {
+        tabMain: "Domů",
+        tabCollege: "Stránka školy",
+        tabAbout: "O mně",
+        tabProjects: "Projekty",
+        themeBtn: "Barvy",
+        heroTitle: "Kyjevská odborná škola se zvýšenou tělesnou přípravou",
+        heroText: "Vzdělávací instituce v Kyjevě s historií od roku 1923 spojující výuku, disciplínu a praxi.",
+        stat1Num: "1923",
+        stat1Label: "Rok Založení",
+        stat2Num: "100 +",
+        stat2Label: "Let Historie",
+        stat3Num: "7 +",
+        stat3Label: "Směrů Studia",
+        stat4Num: "20 +",
+        stat4Label: "Partnerů a Projektů",
+        profSectionTitle: "Profese a studijní směry",
+        detailBtn: "Více →",
+        backBtn: "Zpět na seznam",
+        collegePageTitle: "Stránka školy",
+        aboutTitle: "O mně",
+        aboutText: "Ahoj! Toto je moje stránka do hodiny s přehledem o škole, oborech a projektech.",
+        projectsTitle: "Projekty a odkazy",
+        projectsText: "Školní weby, ukázky vzhledu a odkazy na projekty.",
+        ambientOn: "Pozadí: zap.",
+        ambientOff: "Pozadí: vyp."
+      }
+    };
+
+    const stage = document.getElementById("stage");
+    const langSelect = document.getElementById("langSelect");
+    const ambientBtn = document.getElementById("ambientBtn");
+    const themePicker = document.getElementById("themePicker");
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+
+    const tabMain = document.getElementById("tabMain");
+    const tabCollege = document.getElementById("tabCollege");
+    const tabAbout = document.getElementById("tabAbout");
+    const tabProjects = document.getElementById("tabProjects");
+
+    let currentView = "main";
+    let selectedProfId = null;
+    let transitionCounter = 0;
+    let typewriterTimer = null;
+
+    function applyAutoTransition() {
+      transitionCounter += 1;
+      const animClass = transitionCounter % 2 === 1 ? "stage-anim-cube" : "stage-anim-book";
+      stage.classList.remove("stage-anim-cube", "stage-anim-book");
+      void stage.offsetWidth;
+      stage.classList.add(animClass);
+    }
+
+    function startTypewriter(el, text) {
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+      }
+      if (!el) return;
+      el.textContent = "";
+      el.classList.add("typewriter-cursor");
+      let i = 0;
+      typewriterTimer = setInterval(() => {
+        el.textContent += text.charAt(i);
+        i += 1;
+        if (i >= text.length) {
+          clearInterval(typewriterTimer);
+          typewriterTimer = null;
+          el.classList.remove("typewriter-cursor");
+        }
+      }, 20);
+    }
+
+    function setActiveTab(view) {
+      currentView = view;
+      if (view !== "profession") selectedProfId = null;
+      tabMain.classList.toggle("active-tab", view === "main" || view === "profession");
+      tabCollege.classList.toggle("active-tab", view === "college");
+      tabAbout.classList.toggle("active-tab", view === "about");
+      tabProjects.classList.toggle("active-tab", view === "projects");
+      render();
+      applyAutoTransition();
+    }
+
+    function openProfession(id) {
+      selectedProfId = id;
+      currentView = "profession";
+      tabMain.classList.add("active-tab");
+      tabCollege.classList.remove("active-tab");
+      tabAbout.classList.remove("active-tab");
+      tabProjects.classList.remove("active-tab");
+      render();
+      applyAutoTransition();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function render() {
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+      }
+
+      const d = i18n[langSelect.value] || i18n.uk;
+      document.documentElement.lang = langSelect.value.split("-")[0];
+
+      tabMain.textContent = d.tabMain;
+      tabCollege.textContent = d.tabCollege;
+      tabAbout.textContent = d.tabAbout;
+      tabProjects.textContent = d.tabProjects;
+      themeToggleBtn.textContent = d.themeBtn;
+
+      if (currentView === "college") {
+        stage.innerHTML = `
+          <div class="view-panel">
+            <section class="hero-card anim-entry">
+              <div class="hero-media">
+                <img src="college-building.jpg" alt="${d.heroTitle}" />
+              </div>
+              <div class="hero-body">
+                <h1>${d.collegePageTitle}</h1>
+                <div id="collegeTypedBox" class="typewriter-text"></div>
+              </div>
+            </section>
+          </div>
+        `;
+        startTypewriter(document.getElementById("collegeTypedBox"), COLLEGE_TYPED_TEXT_UK);
+      } else if (currentView === "about") {
+        stage.innerHTML = `
+          <div class="view-panel">
+            <section class="section-box anim-entry">
+              <h1>${d.aboutTitle}</h1>
+              <p>${d.aboutText}</p>
+            </section>
+          </div>
+        `;
+      } else if (currentView === "projects") {
+        stage.innerHTML = `
+          <div class="view-panel">
+            <section class="section-box anim-entry">
+              <h1>${d.projectsTitle}</h1>
+              <p>${d.projectsText}</p>
+              <div class="prof-list">
+                <div class="prof-row">
+                  <div>
+                    <div class="prof-title">Time O'Clock</div>
+                    <p>Вебпроєкт із годинником та часом.</p>
+                  </div>
+                  <a class="btn-detail" href="https://bogdant7-ops.github.io/time-oclock-/" target="_blank" rel="noopener">Відкрити →</a>
+                </div>
+                <div class="prof-row">
+                  <div>
+                    <div class="prof-title">Password Generator</div>
+                    <p>Вебпроєкт для генерації надійних паролів.</p>
+                  </div>
+                  <a class="btn-detail" href="https://bogdant7-ops.github.io/password/" target="_blank" rel="noopener">Відкрити →</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        `;
+      } else if (currentView === "profession") {
+        const prof = PROFESSIONS.find((item) => item.id === selectedProfId) || PROFESSIONS[0];
+        stage.innerHTML = `
+          <div class="view-panel">
+            <article class="detail-card anim-entry">
+              <h1>${prof.title}</h1>
+              <p style="margin-top:12px;">${prof.desc}</p>
+              <div class="detail-actions">
+                <button id="backToListBtn" class="btn-detail" type="button">${d.backBtn}</button>
+              </div>
+            </article>
+          </div>
+        `;
+        document.getElementById("backToListBtn").addEventListener("click", () => setActiveTab("main"));
+      } else {
+        const rowsHtml = PROFESSIONS.map(
+          (p) => `
+            <div class="prof-row anim-entry">
+              <div class="prof-title">${p.title}</div>
+              <button class="btn-detail" data-prof-id="${p.id}" type="button">${d.detailBtn}</button>
+            </div>
+          `
+        ).join("");
+
+        stage.innerHTML = `
+          <div class="view-panel">
+            <section class="hero-card anim-entry">
+              <div class="hero-media">
+                <img src="college-building.jpg" alt="${d.heroTitle}" />
+              </div>
+              <div class="hero-body">
+                <h1>${d.heroTitle}</h1>
+                <p>${d.heroText}</p>
+              </div>
+            </section>
+
+            <section class="stats-strip anim-entry">
+              <div class="stat-item">
+                <div class="stat-num">${d.stat1Num}</div>
+                <div class="stat-label">${d.stat1Label}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-num">${d.stat2Num}</div>
+                <div class="stat-label">${d.stat2Label}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-num">${d.stat3Num}</div>
+                <div class="stat-label">${d.stat3Label}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-num">${d.stat4Num}</div>
+                <div class="stat-label">${d.stat4Label}</div>
+              </div>
+            </section>
+
+            <section class="section-box anim-entry">
+              <h2>${d.profSectionTitle}</h2>
+              <div class="prof-list">${rowsHtml}</div>
+            </section>
+          </div>
+        `;
+
+        stage.querySelectorAll("[data-prof-id]").forEach((btn) => {
+          btn.addEventListener("click", () => openProfession(btn.dataset.profId));
+        });
+      }
+
+      updateAmbientButtonText();
+    }
+
+    function updateAmbientButtonText() {
+      const d = i18n[langSelect.value] || i18n.uk;
+      const ambOn = document.body.classList.contains("ambient-on");
+      ambientBtn.textContent = ambOn ? d.ambientOn : d.ambientOff;
+    }
+
+    tabMain.addEventListener("click", () => setActiveTab("main"));
+    tabCollege.addEventListener("click", () => setActiveTab("college"));
+    tabAbout.addEventListener("click", () => setActiveTab("about"));
+    tabProjects.addEventListener("click", () => setActiveTab("projects"));
+    langSelect.addEventListener("change", () => {
+      render();
+      applyAutoTransition();
+    });
+
+    themeToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      themePicker.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!themePicker.contains(e.target)) {
+        themePicker.classList.remove("open");
+      }
+    });
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const root = document.documentElement;
+        root.style.setProperty("--bg", btn.dataset.bg);
+        root.style.setProperty("--surface", btn.dataset.surface);
+        root.style.setProperty("--text", btn.dataset.text);
+        root.style.setProperty("--muted", btn.dataset.muted);
+        themePicker.classList.remove("open");
+      });
+    });
+
+    ambientBtn.addEventListener("click", () => {
+      document.body.classList.toggle("ambient-on");
+      updateAmbientButtonText();
+    });
+
+    render();
+  </script>
+</body>
+</html>
